@@ -1,0 +1,45 @@
+digraph G {
+  graph [rankdir=TB, fontname="DejaVu Sans", labelloc=t, fontsize=18, label=<<B>C4 · Container — DOGMA Agents</B>>, nodesep=0.5, ranksep=0.7, pad=0.4, bgcolor="white"];
+  node [fontname="DejaVu Sans"];
+  edge [fontname="DejaVu Sans", fontsize=9, color="#707070", fontcolor="#404040", arrowsize=0.7];
+  subgraph "cluster_app" { label=<<B>DOGMA Agents</B>>; style="dashed,rounded"; color="#444444"; fontsize=12; margin=16;
+    "spa" [label=<<FONT POINT-SIZE="13"><B>Web UI</B></FONT><BR/><FONT POINT-SIZE="9">[Container: React, nginx]</FONT><BR/><BR/><FONT POINT-SIZE="10">Регистрация, чат, траектория<BR/>Run, память, алерты</FONT>>, shape=box, style="filled,rounded", fillcolor="#438dd5", fontcolor="#ffffff", color="#438dd5", margin="0.2,0.12", width=2.6];
+    "api" [label=<<FONT POINT-SIZE="13"><B>API</B></FONT><BR/><FONT POINT-SIZE="9">[Container: FastAPI]</FONT><BR/><BR/><FONT POINT-SIZE="10">JWT, сессии, постановка Run,<BR/>SSE, память, вебхук алертов</FONT>>, shape=box, style="filled,rounded", fillcolor="#438dd5", fontcolor="#ffffff", color="#438dd5", margin="0.2,0.12", width=2.6];
+    "worker" [label=<<FONT POINT-SIZE="13"><B>Worker</B></FONT><BR/><FONT POINT-SIZE="9">[Container: Python, LangGraph]</FONT><BR/><BR/><FONT POINT-SIZE="10">Граф агентов, журнал<BR/>NodeRun, аренды, чекпойнты</FONT>>, shape=box, style="filled,rounded", fillcolor="#438dd5", fontcolor="#ffffff", color="#438dd5", margin="0.2,0.12", width=2.6];
+    "sync" [label=<<FONT POINT-SIZE="13"><B>Sync daemon</B></FONT><BR/><FONT POINT-SIZE="9">[Container: Python, httpx]</FONT><BR/><BR/><FONT POINT-SIZE="10">Парсер dogma.ru, UPSERT<BR/>каталога</FONT>>, shape=box, style="filled,rounded", fillcolor="#438dd5", fontcolor="#ffffff", color="#438dd5", margin="0.2,0.12", width=2.6];
+    "sandbox" [label=<<FONT POINT-SIZE="13"><B>Code sandbox</B></FONT><BR/><FONT POINT-SIZE="9">[Container: Python, rlimits, gVisor]</FONT><BR/><BR/><FONT POINT-SIZE="10">Исполняет код аналитика без<BR/>сети</FONT>>, shape=box, style="filled,rounded", fillcolor="#438dd5", fontcolor="#ffffff", color="#438dd5", margin="0.2,0.12", width=2.6];
+    "ollama" [label=<<FONT POINT-SIZE="13"><B>Ollama</B></FONT><BR/><FONT POINT-SIZE="9">[Container: llama.cpp]</FONT><BR/><BR/><FONT POINT-SIZE="10">qwen3.5:2b / 9b, gemma4,<BR/>bge-m3</FONT>>, shape=box, style="filled,rounded", fillcolor="#438dd5", fontcolor="#ffffff", color="#438dd5", margin="0.2,0.12", width=2.6];
+    "pg" [label=<<FONT POINT-SIZE="13"><B>PostgreSQL + pgvector</B></FONT><BR/><FONT POINT-SIZE="9">[Container: Database: 16]</FONT><BR/><BR/><FONT POINT-SIZE="10">Каталог, Run/NodeRun, память<BR/>L2, чекпойнты</FONT>>, shape=cylinder, style="filled", fillcolor="#438dd5", fontcolor="#ffffff", color="#438dd5", margin="0.2,0.12", width=2.6];
+    "redis" [label=<<FONT POINT-SIZE="13"><B>Redis</B></FONT><BR/><FONT POINT-SIZE="9">[Container: Database: 7.4]</FONT><BR/><BR/><FONT POINT-SIZE="10">Память L1, кэш, pub/sub</FONT>>, shape=cylinder, style="filled", fillcolor="#438dd5", fontcolor="#ffffff", color="#438dd5", margin="0.2,0.12", width=2.6];
+  }
+  subgraph "cluster_o11y" { label=<<B>Observability</B>>; style="dashed,rounded"; color="#444444"; fontsize=12; margin=16;
+    "otel" [label=<<FONT POINT-SIZE="13"><B>OTel Collector</B></FONT><BR/><FONT POINT-SIZE="9">[Container: otelcol-contrib]</FONT>>, shape=box, style="filled,rounded", fillcolor="#438dd5", fontcolor="#ffffff", color="#438dd5", margin="0.2,0.12", width=2.6];
+    "tempo" [label=<<FONT POINT-SIZE="13"><B>Tempo</B></FONT><BR/><FONT POINT-SIZE="9">[Container: Database: traces]</FONT>>, shape=cylinder, style="filled", fillcolor="#438dd5", fontcolor="#ffffff", color="#438dd5", margin="0.2,0.12", width=2.6];
+    "loki" [label=<<FONT POINT-SIZE="13"><B>Loki</B></FONT><BR/><FONT POINT-SIZE="9">[Container: Database: logs]</FONT>>, shape=cylinder, style="filled", fillcolor="#438dd5", fontcolor="#ffffff", color="#438dd5", margin="0.2,0.12", width=2.6];
+    "phoenix" [label=<<FONT POINT-SIZE="13"><B>Phoenix</B></FONT><BR/><FONT POINT-SIZE="9">[Container: Database: LLM traces]</FONT>>, shape=cylinder, style="filled", fillcolor="#438dd5", fontcolor="#ffffff", color="#438dd5", margin="0.2,0.12", width=2.6];
+    "prom" [label=<<FONT POINT-SIZE="13"><B>Prometheus</B></FONT><BR/><FONT POINT-SIZE="9">[Container: Database: metrics]</FONT>>, shape=cylinder, style="filled", fillcolor="#438dd5", fontcolor="#ffffff", color="#438dd5", margin="0.2,0.12", width=2.6];
+    "am" [label=<<FONT POINT-SIZE="13"><B>Alertmanager</B></FONT><BR/><FONT POINT-SIZE="9">[Container]</FONT>>, shape=box, style="filled,rounded", fillcolor="#438dd5", fontcolor="#ffffff", color="#438dd5", margin="0.2,0.12", width=2.6];
+    "grafana" [label=<<FONT POINT-SIZE="13"><B>Grafana</B></FONT><BR/><FONT POINT-SIZE="9">[Container: dashboards]</FONT>>, shape=box, style="filled,rounded", fillcolor="#438dd5", fontcolor="#ffffff", color="#438dd5", margin="0.2,0.12", width=2.6];
+  }
+  "buyer" [label=<<FONT POINT-SIZE="13"><B>Покупатель</B></FONT><BR/><FONT POINT-SIZE="9">[Person]</FONT>>, shape=box, style="filled,rounded", fillcolor="#08427b", fontcolor="#ffffff", color="#08427b", margin="0.2,0.12", width=2.6];
+  "dogma" [label=<<FONT POINT-SIZE="13"><B>dogma.ru</B></FONT><BR/><FONT POINT-SIZE="9">[External System]</FONT>>, shape=box, style="filled,rounded", fillcolor="#8a8a8a", fontcolor="#ffffff", color="#8a8a8a", margin="0.2,0.12", width=2.6];
+  "buyer" -> "spa" [label="HTTPS"];
+  "spa" -> "api" [label="REST, SSE"];
+  "api" -> "pg" [label="SQL, INSERT run"];
+  "api" -> "redis" [label="SUBSCRIBE"];
+  "worker" -> "pg" [label="SKIP LOCKED, журнал"];
+  "worker" -> "redis" [label="L1, кэш, PUBLISH"];
+  "worker" -> "ollama" [label="chat / embed"];
+  "worker" -> "sandbox" [label="POST /execute"];
+  "sync" -> "dogma" [label="HTTPS"];
+  "sync" -> "pg" [label="UPSERT"];
+  "worker" -> "otel" [label="OTLP"];
+  "api" -> "otel" [label="OTLP"];
+  "otel" -> "tempo" [label="traces"];
+  "otel" -> "phoenix" [label="traces"];
+  "otel" -> "loki" [label="logs"];
+  "prom" -> "worker" [label="scrape"];
+  "prom" -> "am" [label="alerts"];
+  "am" -> "api" [label="webhook"];
+  "grafana" -> "prom" [label="PromQL"];
+}

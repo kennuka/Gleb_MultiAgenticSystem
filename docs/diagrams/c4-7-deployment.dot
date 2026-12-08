@@ -1,0 +1,36 @@
+digraph G {
+  graph [rankdir=TB, fontname="DejaVu Sans", labelloc=t, fontsize=18, label=<<B>C4 · Deployment — docker compose (dev/demo) и целевой Kubernetes</B>>, nodesep=0.5, ranksep=0.7, pad=0.4, bgcolor="white"];
+  node [fontname="DejaVu Sans"];
+  edge [fontname="DejaVu Sans", fontsize=9, color="#707070", fontcolor="#404040", arrowsize=0.7];
+  subgraph "cluster_edge" { label=<<B>сеть edge (bridge, порты наружу)</B>>; style="dashed,rounded"; color="#444444"; fontsize=12; margin=16;
+    "spa" [label=<<FONT POINT-SIZE="13"><B>frontend</B></FONT><BR/><FONT POINT-SIZE="9">[Container: nginx-unprivileged :8080]</FONT>>, shape=box, style="filled,rounded", fillcolor="#438dd5", fontcolor="#ffffff", color="#438dd5", margin="0.2,0.12", width=2.6];
+    "api" [label=<<FONT POINT-SIZE="13"><B>api</B></FONT><BR/><FONT POINT-SIZE="9">[Container: uvicorn :8000]</FONT>>, shape=box, style="filled,rounded", fillcolor="#438dd5", fontcolor="#ffffff", color="#438dd5", margin="0.2,0.12", width=2.6];
+    "grafana" [label=<<FONT POINT-SIZE="13"><B>grafana / phoenix / prometheus</B></FONT><BR/><FONT POINT-SIZE="9">[Container: :3000 :6006 :9090]</FONT>>, shape=box, style="filled,rounded", fillcolor="#438dd5", fontcolor="#ffffff", color="#438dd5", margin="0.2,0.12", width=2.6];
+  }
+  subgraph "cluster_core" { label=<<B>сеть core (internal: без интернета)</B>>; style="dashed,rounded"; color="#444444"; fontsize=12; margin=16;
+    "worker" [label=<<FONT POINT-SIZE="13"><B>worker</B></FONT><BR/><FONT POINT-SIZE="9">[Container: read-only, cap_drop ALL, no-new-privileges]</FONT>>, shape=box, style="filled,rounded", fillcolor="#438dd5", fontcolor="#ffffff", color="#438dd5", margin="0.2,0.12", width=2.6];
+    "pg" [label=<<FONT POINT-SIZE="13"><B>postgres</B></FONT><BR/><FONT POINT-SIZE="9">[Container: Database: pgvector:pg16]</FONT>>, shape=cylinder, style="filled", fillcolor="#438dd5", fontcolor="#ffffff", color="#438dd5", margin="0.2,0.12", width=2.6];
+    "redis" [label=<<FONT POINT-SIZE="13"><B>redis</B></FONT><BR/><FONT POINT-SIZE="9">[Container: Database: 7.4]</FONT>>, shape=cylinder, style="filled", fillcolor="#438dd5", fontcolor="#ffffff", color="#438dd5", margin="0.2,0.12", width=2.6];
+    "ollama" [label=<<FONT POINT-SIZE="13"><B>ollama</B></FONT><BR/><FONT POINT-SIZE="9">[Container: CPU / GPU override]</FONT>>, shape=box, style="filled,rounded", fillcolor="#438dd5", fontcolor="#ffffff", color="#438dd5", margin="0.2,0.12", width=2.6];
+    "obs" [label=<<FONT POINT-SIZE="13"><B>otel / tempo / loki / alertmanager</B></FONT><BR/><FONT POINT-SIZE="9">[Container]</FONT>>, shape=box, style="filled,rounded", fillcolor="#438dd5", fontcolor="#ffffff", color="#438dd5", margin="0.2,0.12", width=2.6];
+  }
+  subgraph "cluster_sbx" { label=<<B>сеть sandbox (internal)</B>>; style="dashed,rounded"; color="#444444"; fontsize=12; margin=16;
+    "sandbox" [label=<<FONT POINT-SIZE="13"><B>sandbox</B></FONT><BR/><FONT POINT-SIZE="9">[Container: runc / runsc (gVisor)]</FONT><BR/><BR/><FONT POINT-SIZE="10">pids 64, 768 MB, read-only</FONT>>, shape=box, style="filled,rounded", fillcolor="#438dd5", fontcolor="#ffffff", color="#438dd5", margin="0.2,0.12", width=2.6];
+  }
+  subgraph "cluster_egress" { label=<<B>сеть egress (интернет)</B>>; style="dashed,rounded"; color="#444444"; fontsize=12; margin=16;
+    "sync" [label=<<FONT POINT-SIZE="13"><B>sync</B></FONT><BR/><FONT POINT-SIZE="9">[Container: egress → dogma.ru]</FONT>>, shape=box, style="filled,rounded", fillcolor="#438dd5", fontcolor="#ffffff", color="#438dd5", margin="0.2,0.12", width=2.6];
+  }
+  subgraph "cluster_prod" { label=<<B>Целевой продакшен: Kubernetes</B>>; style="dashed,rounded"; color="#444444"; fontsize=12; margin=16;
+    "k8sw" [label=<<FONT POINT-SIZE="13"><B>worker Deployment</B></FONT><BR/><FONT POINT-SIZE="9">[Container: K8s]</FONT><BR/><BR/><FONT POINT-SIZE="10">HPA по runs_queue_depth</FONT>>, shape=box, style="filled,rounded", fillcolor="#438dd5", fontcolor="#ffffff", color="#438dd5", margin="0.2,0.12", width=2.6];
+    "k8ss" [label=<<FONT POINT-SIZE="13"><B>Agent Sandbox</B></FONT><BR/><FONT POINT-SIZE="9">[Container: gVisor / Kata RuntimeClass]</FONT><BR/><BR/><FONT POINT-SIZE="10">NetworkPolicy deny-all</FONT>>, shape=box, style="filled,rounded", fillcolor="#438dd5", fontcolor="#ffffff", color="#438dd5", margin="0.2,0.12", width=2.6];
+    "vllm" [label=<<FONT POINT-SIZE="13"><B>vLLM</B></FONT><BR/><FONT POINT-SIZE="9">[Container: GPU nodes]</FONT><BR/><BR/><FONT POINT-SIZE="10">OpenAI-совместимый API</FONT>>, shape=box, style="filled,rounded", fillcolor="#438dd5", fontcolor="#ffffff", color="#438dd5", margin="0.2,0.12", width=2.6];
+  }
+  "spa" -> "api" [label="/api"];
+  "api" -> "pg" [label=""];
+  "worker" -> "pg" [label=""];
+  "worker" -> "ollama" [label=""];
+  "worker" -> "sandbox" [label=""];
+  "sync" -> "pg" [label=""];
+  "k8sw" -> "k8ss" [label=""];
+  "k8sw" -> "vllm" [label=""];
+}

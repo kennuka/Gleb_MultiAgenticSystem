@@ -1,0 +1,45 @@
+digraph G {
+  graph [rankdir=TB, fontname="DejaVu Sans", labelloc=t, fontsize=18, label=<<B>C4 · Component — Worker (агентная система)</B>>, nodesep=0.5, ranksep=0.7, pad=0.4, bgcolor="white"];
+  node [fontname="DejaVu Sans"];
+  edge [fontname="DejaVu Sans", fontsize=9, color="#707070", fontcolor="#404040", arrowsize=0.7];
+  subgraph "cluster_w" { label=<<B>Worker</B>>; style="dashed,rounded"; color="#444444"; fontsize=12; margin=16;
+    "loop" [label=<<FONT POINT-SIZE="13"><B>Worker loop</B></FONT><BR/><FONT POINT-SIZE="9">[Component: asyncio]</FONT><BR/><BR/><FONT POINT-SIZE="10">LISTEN/NOTIFY, claim,<BR/>heartbeat, reaper</FONT>>, shape=box, style="filled,rounded", fillcolor="#85bbf0", fontcolor="#000000", color="#85bbf0", margin="0.2,0.12", width=2.6];
+    "engine" [label=<<FONT POINT-SIZE="13"><B>RunExecutor</B></FONT><BR/><FONT POINT-SIZE="9">[Component: engine.py]</FONT><BR/><BR/><FONT POINT-SIZE="10">Обёртка узлов: NodeRun,<BR/>ретраи, отмена, спаны</FONT>>, shape=box, style="filled,rounded", fillcolor="#85bbf0", fontcolor="#000000", color="#85bbf0", margin="0.2,0.12", width=2.6];
+    "fsm" [label=<<FONT POINT-SIZE="13"><B>FSM</B></FONT><BR/><FONT POINT-SIZE="9">[Component: fsm.py]</FONT><BR/><BR/><FONT POINT-SIZE="10">Переходы Run/NodeRun<BR/>compare-and-set</FONT>>, shape=box, style="filled,rounded", fillcolor="#85bbf0", fontcolor="#000000", color="#85bbf0", margin="0.2,0.12", width=2.6];
+    "graph" [label=<<FONT POINT-SIZE="13"><B>StateGraph</B></FONT><BR/><FONT POINT-SIZE="9">[Component: LangGraph]</FONT><BR/><BR/><FONT POINT-SIZE="10">Условные рёбра, чекпойнты</FONT>>, shape=box, style="filled,rounded", fillcolor="#85bbf0", fontcolor="#000000", color="#85bbf0", margin="0.2,0.12", width=2.6];
+    "planner" [label=<<FONT POINT-SIZE="13"><B>Planner</B></FONT><BR/><FONT POINT-SIZE="9">[Component: fast LLM]</FONT><BR/><BR/><FONT POINT-SIZE="10">Интент, сложность, скиллы</FONT>>, shape=box, style="filled,rounded", fillcolor="#85bbf0", fontcolor="#000000", color="#85bbf0", margin="0.2,0.12", width=2.6];
+    "search" [label=<<FONT POINT-SIZE="13"><B>Search agent</B></FONT><BR/><FONT POINT-SIZE="9">[Component: main/fast + hints.py]</FONT><BR/><BR/><FONT POINT-SIZE="10">Текст → фильтры → поиск</FONT>>, shape=box, style="filled,rounded", fillcolor="#85bbf0", fontcolor="#000000", color="#85bbf0", margin="0.2,0.12", width=2.6];
+    "analyst" [label=<<FONT POINT-SIZE="13"><B>Analyst</B></FONT><BR/><FONT POINT-SIZE="9">[Component: main, ReAct]</FONT><BR/><BR/><FONT POINT-SIZE="10">Ипотека, статистика,<BR/>сравнение, код</FONT>>, shape=box, style="filled,rounded", fillcolor="#85bbf0", fontcolor="#000000", color="#85bbf0", margin="0.2,0.12", width=2.6];
+    "writer" [label=<<FONT POINT-SIZE="13"><B>Writer</B></FONT><BR/><FONT POINT-SIZE="9">[Component: main LLM]</FONT><BR/><BR/><FONT POINT-SIZE="10">Ответ только из фактов</FONT>>, shape=box, style="filled,rounded", fillcolor="#85bbf0", fontcolor="#000000", color="#85bbf0", margin="0.2,0.12", width=2.6];
+    "validator" [label=<<FONT POINT-SIZE="13"><B>Validator</B></FONT><BR/><FONT POINT-SIZE="9">[Component: grounding + Gemma]</FONT><BR/><BR/><FONT POINT-SIZE="10">approve / revise</FONT>>, shape=box, style="filled,rounded", fillcolor="#85bbf0", fontcolor="#000000", color="#85bbf0", margin="0.2,0.12", width=2.6];
+    "memory" [label=<<FONT POINT-SIZE="13"><B>Memory agent</B></FONT><BR/><FONT POINT-SIZE="9">[Component: fast + embed]</FONT><BR/><BR/><FONT POINT-SIZE="10">Факты, эпизоды, свёртка</FONT>>, shape=box, style="filled,rounded", fillcolor="#85bbf0", fontcolor="#000000", color="#85bbf0", margin="0.2,0.12", width=2.6];
+    "router" [label=<<FONT POINT-SIZE="13"><B>LLM Router</B></FONT><BR/><FONT POINT-SIZE="9">[Component: router.py]</FONT><BR/><BR/><FONT POINT-SIZE="10">Роль → модель, семафоры,<BR/>токены, спаны</FONT>>, shape=box, style="filled,rounded", fillcolor="#85bbf0", fontcolor="#000000", color="#85bbf0", margin="0.2,0.12", width=2.6];
+    "tools" [label=<<FONT POINT-SIZE="13"><B>Tool registry</B></FONT><BR/><FONT POINT-SIZE="9">[Component: tools/*]</FONT><BR/><BR/><FONT POINT-SIZE="10">Поиск, статистика, ипотека,<BR/>run_python, кэш</FONT>>, shape=box, style="filled,rounded", fillcolor="#85bbf0", fontcolor="#000000", color="#85bbf0", margin="0.2,0.12", width=2.6];
+    "mem" [label=<<FONT POINT-SIZE="13"><B>Memory layers</B></FONT><BR/><FONT POINT-SIZE="9">[Component: memory/*]</FONT><BR/><BR/><FONT POINT-SIZE="10">L1 Redis, L2 pgvector, L3<BR/>скиллы/SOUL</FONT>>, shape=box, style="filled,rounded", fillcolor="#85bbf0", fontcolor="#000000", color="#85bbf0", margin="0.2,0.12", width=2.6];
+  }
+  "pg" [label=<<FONT POINT-SIZE="13"><B>PostgreSQL</B></FONT><BR/><FONT POINT-SIZE="9">[Container: Database]</FONT>>, shape=cylinder, style="filled", fillcolor="#438dd5", fontcolor="#ffffff", color="#438dd5", margin="0.2,0.12", width=2.6];
+  "redis" [label=<<FONT POINT-SIZE="13"><B>Redis</B></FONT><BR/><FONT POINT-SIZE="9">[Container: Database]</FONT>>, shape=cylinder, style="filled", fillcolor="#438dd5", fontcolor="#ffffff", color="#438dd5", margin="0.2,0.12", width=2.6];
+  "ollama" [label=<<FONT POINT-SIZE="13"><B>Ollama</B></FONT><BR/><FONT POINT-SIZE="9">[Container]</FONT>>, shape=box, style="filled,rounded", fillcolor="#b3b3b3", fontcolor="#000000", color="#b3b3b3", margin="0.2,0.12", width=2.6];
+  "sandbox" [label=<<FONT POINT-SIZE="13"><B>Sandbox</B></FONT><BR/><FONT POINT-SIZE="9">[Container]</FONT>>, shape=box, style="filled,rounded", fillcolor="#b3b3b3", fontcolor="#000000", color="#b3b3b3", margin="0.2,0.12", width=2.6];
+  "loop" -> "engine" [label="execute(run)"];
+  "engine" -> "fsm" [label="transition"];
+  "engine" -> "graph" [label="ainvoke / resume"];
+  "graph" -> "planner" [label=""];
+  "graph" -> "search" [label=""];
+  "graph" -> "analyst" [label=""];
+  "graph" -> "writer" [label=""];
+  "graph" -> "validator" [label=""];
+  "graph" -> "memory" [label=""];
+  "planner" -> "router" [label="structured"];
+  "writer" -> "router" [label="chat"];
+  "validator" -> "router" [label="validator role"];
+  "search" -> "tools" [label="search_apartments"];
+  "analyst" -> "tools" [label="tool calls"];
+  "memory" -> "mem" [label="upsert facts"];
+  "router" -> "ollama" [label="HTTP"];
+  "tools" -> "pg" [label="SQL"];
+  "tools" -> "sandbox" [label="run_python"];
+  "mem" -> "redis" [label="L1"];
+  "mem" -> "pg" [label="L2"];
+  "fsm" -> "pg" [label="UPDATE … WHERE"];
+}

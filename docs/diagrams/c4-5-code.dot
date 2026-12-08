@@ -1,0 +1,26 @@
+digraph G {
+  graph [rankdir=LR, fontname="DejaVu Sans", labelloc=t, fontsize=18, label=<<B>C4 · Code — оркестрация и агенты</B>>, nodesep=0.5, ranksep=0.7, pad=0.4, bgcolor="white"];
+  node [fontname="DejaVu Sans"];
+  edge [fontname="DejaVu Sans", fontsize=9, color="#707070", fontcolor="#404040", arrowsize=0.7];
+  "executor" [label=<<FONT POINT-SIZE="13"><B>RunExecutor</B></FONT><BR/><FONT POINT-SIZE="9">[Component: class]</FONT><BR/><BR/><FONT POINT-SIZE="10">execute(run), _wrap(node),<BR/>_finish()</FONT>>, shape=box, style="filled,rounded", fillcolor="#85bbf0", fontcolor="#000000", color="#85bbf0", margin="0.2,0.12", width=2.6];
+  "ctx" [label=<<FONT POINT-SIZE="13"><B>RunContext</B></FONT><BR/><FONT POINT-SIZE="9">[Component: dataclass]</FONT><BR/><BR/><FONT POINT-SIZE="10">run_id, owner, next_seq,<BR/>lease_lost, токены</FONT>>, shape=box, style="filled,rounded", fillcolor="#85bbf0", fontcolor="#000000", color="#85bbf0", margin="0.2,0.12", width=2.6];
+  "state" [label=<<FONT POINT-SIZE="13"><B>AgentState</B></FONT><BR/><FONT POINT-SIZE="9">[Component: TypedDict]</FONT><BR/><BR/><FONT POINT-SIZE="10">plan, search, facts, draft,<BR/>verdict, answer</FONT>>, shape=box, style="filled,rounded", fillcolor="#85bbf0", fontcolor="#000000", color="#85bbf0", margin="0.2,0.12", width=2.6];
+  "router" [label=<<FONT POINT-SIZE="13"><B>LLMRouter</B></FONT><BR/><FONT POINT-SIZE="9">[Component: class]</FONT><BR/><BR/><FONT POINT-SIZE="10">chat(role), structured(role,<BR/>schema), embed()</FONT>>, shape=box, style="filled,rounded", fillcolor="#85bbf0", fontcolor="#000000", color="#85bbf0", margin="0.2,0.12", width=2.6];
+  "provider" [label=<<FONT POINT-SIZE="13"><B>ChatProvider</B></FONT><BR/><FONT POINT-SIZE="9">[Component: Protocol]</FONT><BR/><BR/><FONT POINT-SIZE="10">chat(model, request) →<BR/>ChatResult</FONT>>, shape=box, style="filled,rounded", fillcolor="#85bbf0", fontcolor="#000000", color="#85bbf0", margin="0.2,0.12", width=2.6];
+  "ollama" [label=<<FONT POINT-SIZE="13"><B>OllamaProvider</B></FONT><BR/><FONT POINT-SIZE="9">[Component: class]</FONT><BR/><BR/><FONT POINT-SIZE="10">/api/chat, think=false,<BR/>format</FONT>>, shape=box, style="filled,rounded", fillcolor="#85bbf0", fontcolor="#000000", color="#85bbf0", margin="0.2,0.12", width=2.6];
+  "openai" [label=<<FONT POINT-SIZE="13"><B>OpenAICompatibleProvider</B></FONT><BR/><FONT POINT-SIZE="9">[Component: class]</FONT><BR/><BR/><FONT POINT-SIZE="10">chat.completions</FONT>>, shape=box, style="filled,rounded", fillcolor="#85bbf0", fontcolor="#000000", color="#85bbf0", margin="0.2,0.12", width=2.6];
+  "registry" [label=<<FONT POINT-SIZE="13"><B>ToolRegistry</B></FONT><BR/><FONT POINT-SIZE="9">[Component: class]</FONT><BR/><BR/><FONT POINT-SIZE="10">execute(name, args, ctx),<BR/>cache</FONT>>, shape=box, style="filled,rounded", fillcolor="#85bbf0", fontcolor="#000000", color="#85bbf0", margin="0.2,0.12", width=2.6];
+  "tool" [label=<<FONT POINT-SIZE="13"><B>Tool</B></FONT><BR/><FONT POINT-SIZE="9">[Component: Protocol]</FONT><BR/><BR/><FONT POINT-SIZE="10">args_model, run(args, ctx) →<BR/>ToolResult</FONT>>, shape=box, style="filled,rounded", fillcolor="#85bbf0", fontcolor="#000000", color="#85bbf0", margin="0.2,0.12", width=2.6];
+  "fact" [label=<<FONT POINT-SIZE="13"><B>Fact</B></FONT><BR/><FONT POINT-SIZE="9">[Component: pydantic]</FONT><BR/><BR/><FONT POINT-SIZE="10">key, number|text, unit,<BR/>source</FONT>>, shape=box, style="filled,rounded", fillcolor="#85bbf0", fontcolor="#000000", color="#85bbf0", margin="0.2,0.12", width=2.6];
+  "workspace" [label=<<FONT POINT-SIZE="13"><B>Workspace</B></FONT><BR/><FONT POINT-SIZE="9">[Component: class]</FONT><BR/><BR/><FONT POINT-SIZE="10">SOUL/GUARDRAILS + skills →<BR/>system prompt</FONT>>, shape=box, style="filled,rounded", fillcolor="#85bbf0", fontcolor="#000000", color="#85bbf0", margin="0.2,0.12", width=2.6];
+  "executor" -> "ctx" [label="has"];
+  "executor" -> "state" [label="graph state"];
+  "executor" -> "router" [label="capture_calls()"];
+  "router" -> "provider" [label="uses"];
+  "ollama" -> "provider" [label="implements"];
+  "openai" -> "provider" [label="implements"];
+  "registry" -> "tool" [label="holds"];
+  "tool" -> "fact" [label="produces"];
+  "state" -> "fact" [label="ledger"];
+  "executor" -> "workspace" [label="prompts (via nodes)"];
+}

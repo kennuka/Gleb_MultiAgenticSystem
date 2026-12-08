@@ -1,0 +1,24 @@
+digraph G {
+  graph [rankdir=LR, fontname="DejaVu Sans", labelloc=t, fontsize=18, label=<<B>C4 · System Landscape — DOGMA Agents</B>>, nodesep=0.5, ranksep=0.7, pad=0.4, bgcolor="white"];
+  node [fontname="DejaVu Sans"];
+  edge [fontname="DejaVu Sans", fontsize=9, color="#707070", fontcolor="#404040", arrowsize=0.7];
+  subgraph "cluster_org" { label=<<B>Учебный проект</B>>; style="dashed,rounded"; color="#444444"; fontsize=12; margin=16;
+    "agents" [label=<<FONT POINT-SIZE="13"><B>DOGMA Agents</B></FONT><BR/><FONT POINT-SIZE="9">[Software System]</FONT><BR/><BR/><FONT POINT-SIZE="10">Мультиагентный консультант<BR/>по новостройкам</FONT>>, shape=box, style="filled,rounded", fillcolor="#1168bd", fontcolor="#ffffff", color="#1168bd", margin="0.2,0.12", width=2.6];
+    "obs" [label=<<FONT POINT-SIZE="13"><B>Observability</B></FONT><BR/><FONT POINT-SIZE="9">[Software System]</FONT><BR/><BR/><FONT POINT-SIZE="10">Метрики, логи, трейсы,<BR/>траектории, алерты</FONT>>, shape=box, style="filled,rounded", fillcolor="#1168bd", fontcolor="#ffffff", color="#1168bd", margin="0.2,0.12", width=2.6];
+    "llm" [label=<<FONT POINT-SIZE="13"><B>LLM Runtime</B></FONT><BR/><FONT POINT-SIZE="9">[Software System: Ollama]</FONT><BR/><BR/><FONT POINT-SIZE="10">Qwen3.5, Gemma 4, bge-m3</FONT>>, shape=box, style="filled,rounded", fillcolor="#1168bd", fontcolor="#ffffff", color="#1168bd", margin="0.2,0.12", width=2.6];
+  }
+  "buyer" [label=<<FONT POINT-SIZE="13"><B>Покупатель</B></FONT><BR/><FONT POINT-SIZE="9">[Person]</FONT><BR/><BR/><FONT POINT-SIZE="10">Ищет квартиру, считает<BR/>ипотеку</FONT>>, shape=box, style="filled,rounded", fillcolor="#08427b", fontcolor="#ffffff", color="#08427b", margin="0.2,0.12", width=2.6];
+  "operator" [label=<<FONT POINT-SIZE="13"><B>Оператор / разработчик</B></FONT><BR/><FONT POINT-SIZE="9">[Person]</FONT><BR/><BR/><FONT POINT-SIZE="10">Следит за качеством и<BR/>инфраструктурой</FONT>>, shape=box, style="filled,rounded", fillcolor="#08427b", fontcolor="#ffffff", color="#08427b", margin="0.2,0.12", width=2.6];
+  "dogma" [label=<<FONT POINT-SIZE="13"><B>dogma.ru</B></FONT><BR/><FONT POINT-SIZE="9">[External System]</FONT><BR/><BR/><FONT POINT-SIZE="10">Публичный JSON API каталога</FONT>>, shape=box, style="filled,rounded", fillcolor="#8a8a8a", fontcolor="#ffffff", color="#8a8a8a", margin="0.2,0.12", width=2.6];
+  "registry" [label=<<FONT POINT-SIZE="13"><B>registry.ollama.ai</B></FONT><BR/><FONT POINT-SIZE="9">[External System]</FONT><BR/><BR/><FONT POINT-SIZE="10">Веса открытых моделей</FONT>>, shape=box, style="filled,rounded", fillcolor="#8a8a8a", fontcolor="#ffffff", color="#8a8a8a", margin="0.2,0.12", width=2.6];
+  "cloud" [label=<<FONT POINT-SIZE="13"><B>OpenAI-совместимый API</B></FONT><BR/><FONT POINT-SIZE="9">[External System]</FONT><BR/><BR/><FONT POINT-SIZE="10">Облачная модель для роли<BR/>(опц.)</FONT>>, shape=box, style="filled,rounded", fillcolor="#8a8a8a", fontcolor="#ffffff", color="#8a8a8a", margin="0.2,0.12", width=2.6];
+  "tg" [label=<<FONT POINT-SIZE="13"><B>Telegram</B></FONT><BR/><FONT POINT-SIZE="9">[External System]</FONT><BR/><BR/><FONT POINT-SIZE="10">Канал алертов (опц.)</FONT>>, shape=box, style="filled,rounded", fillcolor="#8a8a8a", fontcolor="#ffffff", color="#8a8a8a", margin="0.2,0.12", width=2.6];
+  "buyer" -> "agents" [label="запросы, HTTPS"];
+  "operator" -> "obs" [label="дашборды"];
+  "agents" -> "llm" [label="инференс"];
+  "agents" -> "dogma" [label="синхронизация каталога"];
+  "agents" -> "obs" [label="OTLP, /metrics"];
+  "llm" -> "registry" [label="скачивание моделей"];
+  "agents" -> "cloud" [label="роль по выбору"];
+  "obs" -> "tg" [label="алерты"];
+}

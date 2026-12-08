@@ -1,0 +1,16 @@
+digraph G {
+  graph [rankdir=LR, fontname="DejaVu Sans", labelloc=t, fontsize=18, label=<<B>C4 · System Context — DOGMA Agents</B>>, nodesep=0.5, ranksep=0.7, pad=0.4, bgcolor="white"];
+  node [fontname="DejaVu Sans"];
+  edge [fontname="DejaVu Sans", fontsize=9, color="#707070", fontcolor="#404040", arrowsize=0.7];
+  "buyer" [label=<<FONT POINT-SIZE="13"><B>Покупатель</B></FONT><BR/><FONT POINT-SIZE="9">[Person]</FONT><BR/><BR/><FONT POINT-SIZE="10">Пишет запрос своими словами</FONT>>, shape=box, style="filled,rounded", fillcolor="#08427b", fontcolor="#ffffff", color="#08427b", margin="0.2,0.12", width=2.6];
+  "operator" [label=<<FONT POINT-SIZE="13"><B>Оператор</B></FONT><BR/><FONT POINT-SIZE="9">[Person]</FONT>>, shape=box, style="filled,rounded", fillcolor="#08427b", fontcolor="#ffffff", color="#08427b", margin="0.2,0.12", width=2.6];
+  "agents" [label=<<FONT POINT-SIZE="13"><B>DOGMA Agents</B></FONT><BR/><FONT POINT-SIZE="9">[Software System]</FONT><BR/><BR/><FONT POINT-SIZE="10">Регистрация, чат, граф<BR/>агентов с валидатором,<BR/>память, ответы только из<BR/>фактов</FONT>>, shape=box, style="filled,rounded", fillcolor="#1168bd", fontcolor="#ffffff", color="#1168bd", margin="0.2,0.12", width=2.6];
+  "dogma" [label=<<FONT POINT-SIZE="13"><B>dogma.ru JSON API</B></FONT><BR/><FONT POINT-SIZE="9">[External System]</FONT><BR/><BR/><FONT POINT-SIZE="10">Квартиры, ЖК, цены</FONT>>, shape=box, style="filled,rounded", fillcolor="#8a8a8a", fontcolor="#ffffff", color="#8a8a8a", margin="0.2,0.12", width=2.6];
+  "ollama" [label=<<FONT POINT-SIZE="13"><B>Ollama</B></FONT><BR/><FONT POINT-SIZE="9">[External System]</FONT><BR/><BR/><FONT POINT-SIZE="10">Локальные LLM и эмбеддинги</FONT>>, shape=box, style="filled,rounded", fillcolor="#8a8a8a", fontcolor="#ffffff", color="#8a8a8a", margin="0.2,0.12", width=2.6];
+  "obs" [label=<<FONT POINT-SIZE="13"><B>Grafana-стек + Phoenix</B></FONT><BR/><FONT POINT-SIZE="9">[External System]</FONT><BR/><BR/><FONT POINT-SIZE="10">Наблюдаемость</FONT>>, shape=box, style="filled,rounded", fillcolor="#8a8a8a", fontcolor="#ffffff", color="#8a8a8a", margin="0.2,0.12", width=2.6];
+  "buyer" -> "agents" [label="запрос → квартиры и расчёты"];
+  "operator" -> "obs" [label="дашборды, трейсы, алерты"];
+  "agents" -> "dogma" [label="каталог (только sync)"];
+  "agents" -> "ollama" [label="chat / embed"];
+  "agents" -> "obs" [label="телеметрия"];
+}

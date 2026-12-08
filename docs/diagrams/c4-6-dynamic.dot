@@ -1,0 +1,21 @@
+digraph G {
+  graph [rankdir=LR, fontname="DejaVu Sans", labelloc=t, fontsize=18, label=<<B>C4 · Dynamic — «студия в Самолёте до 7 млн + ипотека»</B>>, nodesep=0.5, ranksep=0.7, pad=0.4, bgcolor="white"];
+  node [fontname="DejaVu Sans"];
+  edge [fontname="DejaVu Sans", fontsize=9, color="#707070", fontcolor="#404040", arrowsize=0.7];
+  "buyer" [label=<<FONT POINT-SIZE="13"><B>Покупатель</B></FONT><BR/><FONT POINT-SIZE="9">[Person]</FONT>>, shape=box, style="filled,rounded", fillcolor="#08427b", fontcolor="#ffffff", color="#08427b", margin="0.2,0.12", width=2.6];
+  "spa" [label=<<FONT POINT-SIZE="13"><B>Web UI</B></FONT><BR/><FONT POINT-SIZE="9">[Container]</FONT>>, shape=box, style="filled,rounded", fillcolor="#438dd5", fontcolor="#ffffff", color="#438dd5", margin="0.2,0.12", width=2.6];
+  "api" [label=<<FONT POINT-SIZE="13"><B>API</B></FONT><BR/><FONT POINT-SIZE="9">[Container]</FONT>>, shape=box, style="filled,rounded", fillcolor="#438dd5", fontcolor="#ffffff", color="#438dd5", margin="0.2,0.12", width=2.6];
+  "pg" [label=<<FONT POINT-SIZE="13"><B>PostgreSQL</B></FONT><BR/><FONT POINT-SIZE="9">[Container: Database]</FONT>>, shape=cylinder, style="filled", fillcolor="#438dd5", fontcolor="#ffffff", color="#438dd5", margin="0.2,0.12", width=2.6];
+  "worker" [label=<<FONT POINT-SIZE="13"><B>Worker / LangGraph</B></FONT><BR/><FONT POINT-SIZE="9">[Container]</FONT>>, shape=box, style="filled,rounded", fillcolor="#438dd5", fontcolor="#ffffff", color="#438dd5", margin="0.2,0.12", width=2.6];
+  "ollama" [label=<<FONT POINT-SIZE="13"><B>Ollama</B></FONT><BR/><FONT POINT-SIZE="9">[Container]</FONT>>, shape=box, style="filled,rounded", fillcolor="#438dd5", fontcolor="#ffffff", color="#438dd5", margin="0.2,0.12", width=2.6];
+  "sandbox" [label=<<FONT POINT-SIZE="13"><B>Sandbox</B></FONT><BR/><FONT POINT-SIZE="9">[Container]</FONT>>, shape=box, style="filled,rounded", fillcolor="#438dd5", fontcolor="#ffffff", color="#438dd5", margin="0.2,0.12", width=2.6];
+  "redis" [label=<<FONT POINT-SIZE="13"><B>Redis</B></FONT><BR/><FONT POINT-SIZE="9">[Container: Database]</FONT>>, shape=cylinder, style="filled", fillcolor="#438dd5", fontcolor="#ffffff", color="#438dd5", margin="0.2,0.12", width=2.6];
+  "buyer" -> "spa" [label="1. сообщение"];
+  "spa" -> "api" [label="2. POST /runs"];
+  "api" -> "pg" [label="3. run(queued) → NOTIFY"];
+  "worker" -> "pg" [label="4. claim SKIP LOCKED; 7. SQL-поиск"];
+  "worker" -> "ollama" [label="5. planner; 6. search; 8. analyst; 10. writer, validator"];
+  "worker" -> "sandbox" [label="9. run_python (опц.)"];
+  "worker" -> "redis" [label="11. PUBLISH node.*"];
+  "api" -> "spa" [label="12. SSE: траектория + ответ"];
+}
