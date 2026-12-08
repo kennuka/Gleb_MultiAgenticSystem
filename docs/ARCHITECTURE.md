@@ -492,8 +492,8 @@ sequenceDiagram
 |---|---|---|---|
 | `fast` | `qwen3.5:2b` | Qwen (Alibaba) | План, свёртка истории, извлечение фактов памяти, простые запросы |
 | `main` | `qwen3.5:9b` (Q4_K_M) | Qwen (Alibaba) | Tool calling в search/analyst, генерация ответа |
-| `validator` | `gemma4:e4b` | Gemma (Google) | Проверка ответа — другое семейство, чтобы ошибки генератора не коррелировали с ошибками проверяющего |
-| `judge` | `gemma4:e4b` | Gemma (Google) | LLM-as-a-Judge в офлайн-evals |
+| `validator` | `gemma4:e4b-it-qat` | Gemma (Google) | Проверка ответа — другое семейство, чтобы ошибки генератора не коррелировали с ошибками проверяющего |
+| `judge` | `gemma4:e4b-it-qat` | Gemma (Google) | LLM-as-a-Judge в офлайн-evals |
 | `embedding` | `bge-m3` | BAAI | Векторы памяти, 1024 измерения |
 
 Правила роутинга (`llm/router.py`):

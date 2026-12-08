@@ -86,11 +86,11 @@ async def test_system_eval_scores_and_persists(
     provider.add(MAIN, SEARCH_CALL, text_reply(GOOD_ANSWER))
     provider.add(VALIDATOR, APPROVE)
     provider.add(
-        "gemma4:e4b",
+        "gemma4:e4b-it-qat",
         json_reply({"relevance": 5, "faithfulness": 5, "helpfulness": 4, "comment": ""}),
     )
     provider.add(
-        "gemma4:e4b",
+        "gemma4:e4b-it-qat",
         json_reply({"relevance": 4, "faithfulness": 5, "helpfulness": 4, "comment": ""}),
     )
 
@@ -103,7 +103,7 @@ async def test_system_eval_scores_and_persists(
     assert results[0].steps == 6
     async with session_factory() as session:
         stored = await session.get(EvalRun, eval_id)
-        assert stored is not None and stored.models["validator"] == "gemma4:e4b"
+        assert stored is not None and stored.models["validator"] == "gemma4:e4b-it-qat"
         rows = (
             await session.scalars(select(EvalCase).where(EvalCase.eval_run_id == eval_id))
         ).all()

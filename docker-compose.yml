@@ -1,0 +1,330 @@
+# DOGMA Agents — the whole system with one command:  docker compose up --build
+#
+# Networks (see docs/ARCHITECTURE.md §11):
+#   edge    — published UIs (frontend, api, grafana, phoenix, prometheus, alertmanager)
+#   core    — internal only: app, data stores, LLM runtime, telemetry ingestion (no internet)
+#   sandbox — internal only: worker ↔ code sandbox
+#   egress  — internet access: catalog sync (dogma.ru) and Ollama (model downloads)
+# The LLM agents run in `worker`, attached to core + sandbox only: no route to the internet.
+
+name: dogma-agents
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: ["/tmp:size=64m"]
+  restart: unless-stopped
+
+x-backend-env: &backend-env
+  APP_ENV: production
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  DATABASE_URL: postgresql+asyncpg://dogma:${POSTGRES_PASSWORD:-dogma}@postgres:5432/dogma
+  REDIS_URL: redis://redis:6379/0
+  JWT_SECRET: ${JWT_SECRET:-dev-only-jwt-secret-change-me-0123456789}
+  ALERT_WEBHOOK_TOKEN: ${ALERT_WEBHOOK_TOKEN:-dev-only-alert-token}
+  OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434}
+  OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
+  OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+  LLM_FAST_PROVIDER: ${LLM_FAST_PROVIDER:-ollama}
+  LLM_FAST_MODEL: ${LLM_FAST_MODEL:-qwen3.5:2b}
+  LLM_MAIN_PROVIDER: ${LLM_MAIN_PROVIDER:-ollama}
+  LLM_MAIN_MODEL: ${LLM_MAIN_MODEL:-qwen3.5:9b}
+  LLM_VALIDATOR_PROVIDER: ${LLM_VALIDATOR_PROVIDER:-ollama}
+  LLM_VALIDATOR_MODEL: ${LLM_VALIDATOR_MODEL:-gemma4:e4b-it-qat}
+  LLM_JUDGE_PROVIDER: ${LLM_JUDGE_PROVIDER:-ollama}
+  LLM_JUDGE_MODEL: ${LLM_JUDGE_MODEL:-gemma4:e4b-it-qat}
+  EMBEDDING_MODEL: ${EMBEDDING_MODEL:-bge-m3}
+  LLM_PRICING: ${LLM_PRICING:-}
+  LLM_MAX_CONCURRENCY: ${LLM_MAX_CONCURRENCY:-2}
+  LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-300}
+  NODE_TIMEOUT_SECONDS: ${NODE_TIMEOUT_SECONDS:-300}
+  RUN_TIMEOUT_SECONDS: ${RUN_TIMEOUT_SECONDS:-900}
+  WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-2}
+  SANDBOX_URL: http://sandbox:8088
+  OTEL_ENABLED: "true"
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+  OTEL_CAPTURE_CONTENT: ${OTEL_CAPTURE_CONTENT:-true}
+  PARSER_CITY_IDS: ${PARSER_CITY_IDS:-1,2,3,4,5,6,7}
+  SYNC_INTERVAL_MINUTES: ${SYNC_INTERVAL_MINUTES:-360}
+  SYNC_MAX_PAGES: ${SYNC_MAX_PAGES:-}
+  CORS_ORIGINS: http://localhost:8080,http://localhost:5173
+
+x-backend-build: &backend-build
+  context: .
+  dockerfile: backend/Dockerfile
+
+services:
+  # ------------------------------------------------------------------ data stores
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: dogma
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dogma}
+      POSTGRES_DB: dogma
+    volumes: [postgres-data:/var/lib/postgresql/data]
+    networks: [core]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dogma -d dogma"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    networks: [core]
+    read_only: true
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  # -------------------------------------------------------------------- LLM runtime
+  ollama:
+    image: ollama/ollama:latest  # recent build needed for qwen3.5 / gemma4
+    environment:
+      OLLAMA_KEEP_ALIVE: 30m
+      OLLAMA_NUM_PARALLEL: "2"
+      OLLAMA_MAX_LOADED_MODELS: "2"
+    volumes: [ollama-models:/root/.ollama]
+    networks: [core, egress]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  ollama-init:
+    image: ollama/ollama:latest
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        for m in "$$FAST" "$$MAIN" "$$VALIDATOR" "$$JUDGE" "$$EMBEDDING"; do
+        echo "pulling $$m"; ollama pull "$$m" || exit 1; done
+    environment:
+      OLLAMA_HOST: ${OLLAMA_BASE_URL:-http://ollama:11434}
+      FAST: ${LLM_FAST_MODEL:-qwen3.5:2b}
+      MAIN: ${LLM_MAIN_MODEL:-qwen3.5:9b}
+      VALIDATOR: ${LLM_VALIDATOR_MODEL:-gemma4:e4b-it-qat}
+      JUDGE: ${LLM_JUDGE_MODEL:-gemma4:e4b-it-qat}
+      EMBEDDING: ${EMBEDDING_MODEL:-bge-m3}
+    depends_on:
+      ollama: {condition: service_healthy}
+    networks: [core]
+    restart: "no"
+
+  # ------------------------------------------------------------------- application
+  migrate:
+    build: *backend-build
+    image: dogma-agents-backend:latest
+    command: ["sh", "-c", "alembic upgrade head && python -m app.cli setup-checkpointer"]
+    environment: *backend-env
+    depends_on:
+      postgres: {condition: service_healthy}
+    networks: [core]
+    restart: "no"
+
+  api:
+    image: dogma-agents-backend:latest
+    environment: *backend-env
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+    ports: ["${API_PORT:-8000}:8000"]
+    networks: [core, edge]
+    <<: *hardening
+    stop_grace_period: 20s
+
+  worker:
+    image: dogma-agents-backend:latest
+    command: ["python", "-m", "app.worker"]
+    environment: *backend-env
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+      sandbox: {condition: service_healthy}
+      ollama-init: {condition: service_completed_successfully}
+    networks: [core, sandbox]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:9101/metrics', timeout=4).status == 200 else 1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    <<: *hardening
+    stop_grace_period: 40s
+
+  sync:
+    image: dogma-agents-backend:latest
+    command: ["python", "-m", "app.sync_daemon"]
+    environment: *backend-env
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+    networks: [core, egress]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:9102/metrics', timeout=4).status == 200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+    <<: *hardening
+
+  sandbox:
+    build: ./sandbox
+    image: dogma-agents-sandbox:latest
+    runtime: ${SANDBOX_RUNTIME:-runc}  # runsc (gVisor) where installed
+    environment:
+      SANDBOX_EXEC_TIMEOUT: "5"
+      SANDBOX_MAX_PARALLEL: "4"
+    networks: [sandbox]
+    pids_limit: 64
+    mem_limit: 768m
+    cpus: 1.0
+    <<: *hardening
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_GRAFANA_URL: ${GRAFANA_PUBLIC_URL:-http://localhost:3000}
+        VITE_PHOENIX_URL: ${PHOENIX_PUBLIC_URL:-http://localhost:6006}
+    image: dogma-agents-frontend:latest
+    depends_on:
+      api: {condition: service_healthy}
+    ports: ["${FRONTEND_PORT:-8080}:8080"]
+    networks: [edge]
+    read_only: true
+    tmpfs: ["/tmp:size=16m", "/var/cache/nginx:size=32m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+  evals:
+    image: dogma-agents-backend:latest
+    profiles: [evals]
+    command: ["python", "-m", "app.cli", "eval", "--output", "/app/reports/eval.md"]
+    environment: *backend-env
+    volumes: [./reports:/app/reports]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      ollama-init: {condition: service_completed_successfully}
+    networks: [core, sandbox]
+
+  # ----------------------------------------------------------------- observability
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.115.1
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes: ["./infra/otel-collector/config.yaml:/etc/otelcol/config.yaml:ro"]
+    depends_on: [tempo, loki, phoenix]
+    networks: [core]
+    restart: unless-stopped
+
+  tempo:
+    image: grafana/tempo:2.6.1
+    command: ["-config.file=/etc/tempo.yaml"]
+    user: "0"  # writes to a fresh named volume
+    volumes:
+      - ./infra/tempo/config.yaml:/etc/tempo.yaml:ro
+      - tempo-data:/var/tempo
+    networks: [core]
+    restart: unless-stopped
+
+  loki:
+    image: grafana/loki:3.3.2
+    command: ["-config.file=/etc/loki/config.yaml"]
+    user: "0"  # writes to a fresh named volume
+    volumes:
+      - ./infra/loki/config.yaml:/etc/loki/config.yaml:ro
+      - loki-data:/loki
+    networks: [core]
+    restart: unless-stopped
+
+  phoenix:
+    image: arizephoenix/phoenix:latest
+    environment:
+      PHOENIX_WORKING_DIR: /mnt/data
+    volumes: [phoenix-data:/mnt/data]
+    ports: ["${PHOENIX_PORT:-6006}:6006"]
+    networks: [core, edge]
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.0.1
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=15d
+      - --web.enable-remote-write-receiver
+      - --web.enable-lifecycle
+    volumes:
+      - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infra/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus-data:/prometheus
+    ports: ["${PROMETHEUS_PORT:-9090}:9090"]
+    networks: [core, edge]
+    restart: unless-stopped
+
+  alertmanager:
+    image: prom/alertmanager:v0.27.0
+    command: ["--config.file=/etc/alertmanager/alertmanager.yml", "--storage.path=/alertmanager"]
+    volumes: ["./infra/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro"]
+    configs:
+      - source: alert_webhook_token
+        target: /etc/alertmanager/webhook_token
+    ports: ["${ALERTMANAGER_PORT:-9093}:9093"]
+    networks: [core, edge]
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_DEFAULT_THEME: light
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_FEATURE_TOGGLES_ENABLE: traceqlEditor
+    volumes:
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    depends_on: [prometheus, loki, tempo]
+    ports: ["${GRAFANA_PORT:-3000}:3000"]
+    networks: [core, edge]
+    restart: unless-stopped
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    command: ["--docker_only=true", "--housekeeping_interval=15s", "--store_container_labels=true"]
+    privileged: true
+    devices: ["/dev/kmsg"]
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+    networks: [core]
+    restart: unless-stopped
+
+configs:
+  alert_webhook_token:
+    content: ${ALERT_WEBHOOK_TOKEN:-dev-only-alert-token}
+
+networks:
+  edge: {}
+  egress: {}
+  core:
+    internal: true
+  sandbox:
+    internal: true
+
+volumes:
+  postgres-data:
+  ollama-models:
+  tempo-data:
+  loki-data:
+  phoenix-data:
+  prometheus-data:
+  grafana-data:

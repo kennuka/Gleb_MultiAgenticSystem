@@ -46,3 +46,7 @@ scrape_configs:
   - job_name: loki
     static_configs:
       - targets: ["loki:3100"]
+  # GPU metrics, only with docker-compose.gpu.yml (otherwise the target is simply down)
+  - job_name: dcgm
+    static_configs:
+      - targets: ["dcgm-exporter:9400"]

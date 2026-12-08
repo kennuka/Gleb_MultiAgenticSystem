@@ -1,0 +1,27 @@
+# Use an Ollama already running on the host (e.g. Ollama for Windows with your GPU)
+# instead of the ollama container:
+#   docker compose -f docker-compose.yml -f docker-compose.host-ollama.yml up --build
+# Trade-off: the worker gets a route out of the internal network to reach the host.
+x-host-ollama: &host-ollama
+  OLLAMA_BASE_URL: http://host.docker.internal:11434
+
+services:
+  worker:
+    environment:
+      <<: *host-ollama
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    networks: [core, sandbox, egress]
+  api:
+    environment:
+      <<: *host-ollama
+    extra_hosts: ["host.docker.internal:host-gateway"]
+  ollama-init:
+    environment:
+      OLLAMA_HOST: http://host.docker.internal:11434
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    networks: [core, egress]
+  evals:
+    environment:
+      <<: *host-ollama
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    networks: [core, sandbox, egress]

@@ -1,0 +1,13 @@
+**/.venv
+**/node_modules
+**/dist
+**/.mypy_cache
+**/.ruff_cache
+**/.pytest_cache
+**/__pycache__
+**/*.tsbuildinfo
+.git
+docs
+reports
+backend/tests
+sandbox/tests

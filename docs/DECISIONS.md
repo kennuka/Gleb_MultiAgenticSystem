@@ -77,7 +77,7 @@ writer ↔ validator, максимум 2 исправления, затем fall
 стороне приложения стоят семафоры, а в отчёте приведены замеры.
 
 ## ADR-005. Модели и роутинг
-**Решение.** `fast = qwen3.5:2b`, `main = qwen3.5:9b`, `validator = judge = gemma4:e4b`,
+**Решение.** `fast = qwen3.5:2b`, `main = qwen3.5:9b`, `validator = judge = gemma4:e4b-it-qat`,
 `embedding = bge-m3`; правила роутинга описаны в ARCHITECTURE §9.
 **Почему.**
 - Qwen3.5 (февраль 2026) — актуальное поколение небольших открытых моделей с сильным

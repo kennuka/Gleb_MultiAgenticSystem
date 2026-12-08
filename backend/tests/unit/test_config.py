@@ -15,8 +15,8 @@ def test_pricing_parsed_from_json() -> None:
 
 
 def test_roles_resolve_models_and_providers() -> None:
-    settings = Settings(llm_validator_model="gemma4:e4b", _env_file=None)  # type: ignore[call-arg]
-    assert settings.role_model("validator") == "gemma4:e4b"
+    settings = Settings(llm_validator_model="gemma4:e4b-it-qat", _env_file=None)  # type: ignore[call-arg]
+    assert settings.role_model("validator") == "gemma4:e4b-it-qat"
     assert settings.role_provider("main") == "ollama"
 
 

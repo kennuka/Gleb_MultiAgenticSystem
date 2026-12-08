@@ -20,7 +20,7 @@ from app.orchestration.engine import RunExecutor
 from tests.doubles import ScriptedProvider, json_reply, make_router, text_reply, tool_reply
 from tests.integration.helpers import claim, make_user_and_chat, submit
 
-FAST, MAIN, VALIDATOR = "qwen3.5:2b", "qwen3.5:9b", "gemma4:e4b"
+FAST, MAIN, VALIDATOR = "qwen3.5:2b", "qwen3.5:9b", "gemma4:e4b-it-qat"
 STUDIO_QUERY = "Найди студию в ЖК Самолёт до 7 млн, от 30 квадратов"
 GOOD_ANSWER = (
     "Нашлось 3 студии в МКР Самолёт до 7 000 000 ₽:\n"

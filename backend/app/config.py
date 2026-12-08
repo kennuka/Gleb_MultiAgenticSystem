@@ -46,9 +46,9 @@ class Settings(BaseSettings):
     llm_main_provider: ProviderKind = "ollama"
     llm_main_model: str = "qwen3.5:9b"
     llm_validator_provider: ProviderKind = "ollama"
-    llm_validator_model: str = "gemma4:e4b"
+    llm_validator_model: str = "gemma4:e4b-it-qat"
     llm_judge_provider: ProviderKind = "ollama"
-    llm_judge_model: str = "gemma4:e4b"
+    llm_judge_model: str = "gemma4:e4b-it-qat"
     embedding_provider: ProviderKind = "ollama"
     embedding_model: str = "bge-m3"
     embedding_dimensions: int = 1024

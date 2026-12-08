@@ -20,7 +20,7 @@ class Plan(BaseModel):
     ("model", "family"),
     [
         ("qwen3.5:9b", "qwen"),
-        ("gemma4:e4b", "gemma"),
+        ("gemma4:e4b-it-qat", "gemma"),
         ("granite4:3b", "granite"),
         ("openai/gpt-4o", "gpt"),
     ],
@@ -33,13 +33,13 @@ async def test_roles_resolve_to_models_and_calls_are_captured() -> None:
     settings = make_settings(llm_pricing={"qwen3.5:9b": {"input": 1.0, "output": 2.0}})
     router, provider = make_router(settings)
     provider.add("qwen3.5:9b", text_reply("main", (1000, 500)))
-    provider.add("gemma4:e4b", text_reply("validator"))
+    provider.add("gemma4:e4b-it-qat", text_reply("validator"))
     with capture_calls() as log:
         await router.chat("main", ChatRequest(messages=[{"role": "user", "content": "x"}]))
         await router.chat("validator", ChatRequest(messages=[{"role": "user", "content": "y"}]))
-    assert provider.models_called() == ["qwen3.5:9b", "gemma4:e4b"]
+    assert provider.models_called() == ["qwen3.5:9b", "gemma4:e4b-it-qat"]
     assert log.prompt_tokens == 1050
-    assert log.models == ["qwen3.5:9b", "gemma4:e4b"]
+    assert log.models == ["qwen3.5:9b", "gemma4:e4b-it-qat"]
     # (1000 * 1 + 500 * 2) / 1e6
     assert log.calls[0].cost_usd == Decimal("0.002000")
     assert log.calls[1].cost_usd == Decimal(0)
