@@ -101,6 +101,11 @@ class Settings(BaseSettings):
     sync_max_pages: int | None = Field(default=None, ge=1)
     sync_metrics_port: int = 9102
 
+    # Mortgage defaults (used only when neither the user nor memory provides a value)
+    mortgage_default_rate_percent: float = Field(default=18.0, ge=0, le=100)
+    mortgage_default_years: int = Field(default=20, ge=1, le=40)
+    mortgage_default_down_payment_percent: float = Field(default=20.0, ge=0, lt=100)
+
     # Search
     default_search_limit: int = Field(default=5, ge=1, le=10)
     max_search_limit: int = Field(default=10, ge=1, le=50)

@@ -1,13 +1,12 @@
-"""Tools exposed to the LLM and strict validation of their arguments."""
+"""Arguments of the search agent tools (from DOGMA) with strict validation."""
 
 from __future__ import annotations
 
 from decimal import Decimal
-from typing import Any, Literal
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.llm.types import ToolSpec
 from app.schemas.search import MAX_LIMIT, ApartmentSearchFilters, SortBy
 
 SEARCH_TOOL = "search_apartments"
@@ -100,41 +99,3 @@ class ReplyToolArguments(BaseModel):
     def _truncate(cls, value: str) -> str:
         value = value.strip()
         return value if len(value) <= MAX_REPLY_LENGTH else value[: MAX_REPLY_LENGTH - 1] + "…"
-
-
-def _simplify_schema(schema: dict[str, Any]) -> dict[str, Any]:
-    """Flatten `anyOf: [T, null]` produced for Optional fields; drop titles.
-
-    Optional means "omit the key", which every tool-calling provider understands, while
-    `anyOf` with null is rejected by some OpenAI-compatible backends.
-    """
-    properties: dict[str, Any] = {}
-    for name, prop in schema.get("properties", {}).items():
-        prop = {k: v for k, v in prop.items() if k not in ("title", "default")}
-        variants = prop.pop("anyOf", None)
-        if variants:
-            non_null = [v for v in variants if v.get("type") != "null"]
-            if len(non_null) == 1:
-                prop.update(non_null[0])
-        properties[name] = prop
-    result: dict[str, Any] = {"type": "object", "properties": properties}
-    required = schema.get("required")
-    if required:
-        result["required"] = required
-    return result
-
-
-TOOLS: list[ToolSpec] = [
-    ToolSpec(
-        name=SEARCH_TOOL,
-        description="Найти квартиры DOGMA в базе по параметрам из запроса пользователя. "
-        "Передавай только условия, которые пользователь явно назвал.",
-        parameters=_simplify_schema(SearchToolArguments.model_json_schema()),
-    ),
-    ToolSpec(
-        name=REPLY_TOOL,
-        description="Ответить без поиска: запрос не о квартирах, нужно уточнение или условия "
-        "противоречат друг другу.",
-        parameters=_simplify_schema(ReplyToolArguments.model_json_schema()),
-    ),
-]
