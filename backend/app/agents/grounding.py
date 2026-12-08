@@ -115,9 +115,23 @@ def _supported(mention: Mention, numbers: list[Decimal]) -> bool:
     return False
 
 
+def user_numbers(message: str) -> list[Decimal]:
+    """Numbers the user said, with shared units («от 10 до 5 млн» → 10 млн and 5 млн)."""
+    values: list[Decimal] = []
+    for match in _NUMBER.finditer(_URL.sub(" ", message)):
+        integer = re.sub(r"[ \u00a0\u202f]", "", match.group("int"))
+        fraction = match.group("frac")
+        try:
+            base = Decimal(f"{integer}.{fraction}" if fraction else integer)
+        except InvalidOperation:
+            continue
+        values += [base, base * 1000, base * 1_000_000]
+    return values
+
+
 def check_grounding(draft: str, facts: list[Fact], user_message: str) -> GroundingReport:
     numbers = [Decimal(str(f.number)) for f in facts if f.number is not None]
-    numbers += [m.value for m in extract_mentions(user_message)]
+    numbers += user_numbers(user_message)
     apartment_ids = {
         int(f.key.split(":", 1)[1].split(".", 1)[0])
         for f in facts

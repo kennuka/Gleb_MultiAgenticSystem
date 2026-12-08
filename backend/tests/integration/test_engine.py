@@ -3,26 +3,22 @@
 import asyncio
 import json
 import uuid
-from collections.abc import AsyncIterator
 from datetime import timedelta
 from typing import Any
 
 import pytest
-from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from redis.asyncio import Redis
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.agents.deps import AgentDeps
-from app.config import Settings
 from app.db.models import LLMCall, MemoryEpisode, MemoryFact, Message, NodeRun, Run, utcnow
 from app.exceptions import LLMUnavailableError
 from app.llm.types import ChatRequest, ChatResult
 from app.orchestration import queue
 from app.orchestration.engine import RunExecutor
-from app.tools import default_registry
 from tests.doubles import ScriptedProvider, json_reply, make_router, text_reply, tool_reply
-from tests.integration.helpers import claim, make_user_and_chat, seed_catalog, submit
+from tests.integration.helpers import claim, make_user_and_chat, submit
 
 FAST, MAIN, VALIDATOR = "qwen3.5:2b", "qwen3.5:9b", "gemma4:e4b"
 STUDIO_QUERY = "Найди студию в ЖК Самолёт до 7 млн, от 30 квадратов"
@@ -66,31 +62,6 @@ SEARCH_CALL = tool_reply(
     "search_apartments",
     {"complex_name": "Самолёт", "rooms": 0, "max_price": 7_000_000, "min_area": 30},
 )
-
-
-@pytest.fixture
-async def checkpointer(settings: Settings) -> AsyncIterator[AsyncPostgresSaver]:
-    async with AsyncPostgresSaver.from_conn_string(settings.sync_database_url) as saver:
-        await saver.setup()
-        yield saver
-
-
-@pytest.fixture
-async def env(
-    settings: Settings,
-    session_factory: async_sessionmaker[AsyncSession],
-    redis: Redis,
-    checkpointer: AsyncPostgresSaver,
-) -> AsyncIterator[tuple[RunExecutor, ScriptedProvider, AgentDeps]]:
-    await seed_catalog(session_factory)
-    router, provider = make_router(settings)
-    deps = AgentDeps.build(settings, router, default_registry(), session_factory, redis)
-
-    async def no_sleep(_: float) -> None:
-        return None
-
-    executor = RunExecutor(deps, owner="w1", checkpointer=checkpointer, sleep=no_sleep)
-    yield executor, provider, deps
 
 
 async def run_once(

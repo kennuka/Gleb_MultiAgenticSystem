@@ -1,0 +1,60 @@
+# OpenTelemetry Collector: one OTLP entry point, fan-out to Tempo (traces), Phoenix
+# (LLM-native trajectories) and Loki (logs). Metrics are scraped by Prometheus directly.
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 400
+    spike_limit_mib: 100
+  batch:
+    timeout: 2s
+  resource/phoenix:
+    attributes:
+      - key: openinference.project.name
+        value: dogma-agents
+        action: upsert
+
+exporters:
+  otlphttp/tempo:
+    endpoint: http://tempo:4318
+    tls:
+      insecure: true
+  otlphttp/phoenix:
+    endpoint: http://phoenix:6006
+    tls:
+      insecure: true
+  otlphttp/loki:
+    endpoint: http://loki:3100/otlp
+    tls:
+      insecure: true
+
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+
+service:
+  extensions: [health_check]
+  telemetry:
+    metrics:
+      level: normal
+      address: 0.0.0.0:8888
+  pipelines:
+    traces/tempo:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlphttp/tempo]
+    traces/phoenix:
+      receivers: [otlp]
+      processors: [memory_limiter, resource/phoenix, batch]
+      exporters: [otlphttp/phoenix]
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlphttp/loki]

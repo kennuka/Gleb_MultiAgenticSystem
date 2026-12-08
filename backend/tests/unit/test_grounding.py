@@ -69,3 +69,10 @@ def test_coarse_rounding_within_one_percent_is_accepted() -> None:
 
 def test_refs_parsed() -> None:
     assert referenced_ids("см. [#3] и #15") == [3, 15]
+
+
+def test_numbers_from_the_user_share_units() -> None:
+    report = check_grounding(
+        "Минимальная цена 10 000 000 ₽ больше максимальной 5 000 000 ₽.", [], "от 10 до 5 млн"
+    )
+    assert report.ok

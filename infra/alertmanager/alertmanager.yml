@@ -1,0 +1,28 @@
+# Alerts go to the application (journal visible in the UI and in /api/v1/alerts).
+# Telegram: uncomment the receiver below, put the bot token into
+# infra/alertmanager/telegram_token and set chat_id (see docs/OBSERVABILITY.md).
+route:
+  receiver: app-webhook
+  group_by: [alertname, severity]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+
+receivers:
+  - name: app-webhook
+    webhook_configs:
+      - url: http://api:8000/api/v1/alerts/webhook
+        send_resolved: true
+        http_config:
+          authorization:
+            type: Bearer
+            credentials_file: /etc/alertmanager/webhook_token
+#   telegram_configs:
+#     - bot_token_file: /etc/alertmanager/telegram_token
+#       chat_id: 123456789
+#       parse_mode: HTML
+
+inhibit_rules:
+  - source_matchers: [severity="critical"]
+    target_matchers: [severity="warning"]
+    equal: [alertname]

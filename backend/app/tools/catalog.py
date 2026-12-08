@@ -45,8 +45,8 @@ def apartment_facts(apartment: ApartmentOut | Apartment, source: str) -> list[Fa
     facts = [
         number_fact(f"{prefix}.price", f"цена #{apartment.id}", apartment.price, "RUB", source),
         number_fact(f"{prefix}.area", f"площадь #{apartment.id}", apartment.area, "m2", source),
-        number_fact(f"{prefix}.rooms", f"комнат #{apartment.id}", apartment.rooms, "pcs", source),
-        number_fact(f"{prefix}.floor", f"этаж #{apartment.id}", apartment.floor, "pcs", source),
+        number_fact(f"{prefix}.rooms", f"комнат #{apartment.id}", apartment.rooms, None, source),
+        number_fact(f"{prefix}.floor", f"этаж #{apartment.id}", apartment.floor, None, source),
         number_fact(
             f"{prefix}.price_per_sqm",
             f"цена м² #{apartment.id}",

@@ -60,12 +60,20 @@ async def enqueue(
 
 
 async def claim(
-    session_factory: async_sessionmaker[AsyncSession], *, owner: str, lease_seconds: int
+    session_factory: async_sessionmaker[AsyncSession],
+    *,
+    owner: str,
+    lease_seconds: int,
+    run_id: uuid.UUID | None = None,
 ) -> Run | None:
+    """Take the oldest queued run (or a specific one, for in-process evaluation)."""
     now = utcnow()
+    conditions = [Run.status == RunStatus.QUEUED.value]
+    if run_id is not None:
+        conditions.append(Run.id == run_id)
     candidate = (
         select(Run.id)
-        .where(Run.status == RunStatus.QUEUED.value)
+        .where(*conditions)
         .order_by(Run.created_at)
         .limit(1)
         .with_for_update(skip_locked=True)

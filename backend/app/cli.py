@@ -8,6 +8,7 @@ import json
 import logging
 import sys
 from collections.abc import Sequence
+from pathlib import Path
 
 from redis.asyncio import Redis
 
@@ -47,6 +48,17 @@ def build_parser() -> argparse.ArgumentParser:
     commands.add_parser(
         "setup-checkpointer", help="Create LangGraph checkpoint tables (idempotent)"
     )
+    evaluate = commands.add_parser("eval", help="Offline evaluation of the whole agent system")
+    evaluate.add_argument("--limit", type=int, default=None, help="Only the first N cases")
+    evaluate.add_argument("--tags", default="", help="Comma-separated tags filter")
+    evaluate.add_argument("--no-judge", action="store_true", help="Skip LLM-as-a-Judge")
+    evaluate.add_argument("--output", default=None, help="Write a markdown report here")
+    compare = commands.add_parser(
+        "eval-models", help="Compare candidate models on the search agent"
+    )
+    compare.add_argument("--models", required=True, help="Comma-separated Ollama model tags")
+    compare.add_argument("--limit", type=int, default=None)
+    compare.add_argument("--output", default=None)
     return parser
 
 
@@ -174,12 +186,82 @@ async def run_setup_checkpointer(settings: Settings) -> int:
     return 0
 
 
+async def run_eval(args: argparse.Namespace, settings: Settings) -> int:
+    from app.agents.deps import AgentDeps
+    from app.evals.runner import load_dataset, markdown_report, run_system_eval
+    from app.llm.router import build_router
+    from app.tools import default_registry
+
+    tags = {t.strip() for t in args.tags.split(",") if t.strip()} or None
+    cases = load_dataset(tags=tags, limit=args.limit)
+    engine = create_engine(settings)
+    redis = Redis.from_url(settings.redis_url, decode_responses=True)
+    router, closables = build_router(settings)
+    try:
+        deps = AgentDeps.build(
+            settings, router, default_registry(), create_session_factory(engine), redis
+        )
+        eval_id, metrics, results = await run_system_eval(
+            deps, cases, use_judge=not args.no_judge, progress=print
+        )
+    finally:
+        for closable in closables:
+            await closable.aclose()
+        await redis.aclose()
+        await engine.dispose()
+    models = {role: settings.role_model(role) for role in ("fast", "main", "validator", "judge")}
+    report = markdown_report(metrics, results, models)
+    print(f"\nEval run {eval_id}\n")
+    print(report)
+    if args.output:
+        await asyncio.to_thread(Path(args.output).write_text, report, encoding="utf-8")
+    return 0
+
+
+async def run_eval_models(args: argparse.Namespace, settings: Settings) -> int:
+    from app.agents.deps import AgentDeps
+    from app.evals.runner import comparison_report, load_dataset, run_model_comparison
+    from app.llm.router import build_router
+    from app.tools import default_registry
+
+    models = [m.strip() for m in args.models.split(",") if m.strip()]
+    engine = create_engine(settings)
+    redis = Redis.from_url(settings.redis_url, decode_responses=True)
+    session_factory = create_session_factory(engine)
+    closables: list[object] = []
+
+    def deps_for(model: str) -> AgentDeps:
+        candidate = settings.model_copy(update={"llm_main_model": model})
+        router, owned = build_router(candidate)
+        closables.extend(owned)
+        return AgentDeps.build(candidate, router, default_registry(), session_factory, redis)
+
+    try:
+        table = await run_model_comparison(
+            deps_for, models, load_dataset(limit=args.limit), progress=print
+        )
+    finally:
+        for closable in closables:
+            await closable.aclose()  # type: ignore[attr-defined]
+        await redis.aclose()
+        await engine.dispose()
+    report = comparison_report(table)
+    print(report)
+    if args.output:
+        await asyncio.to_thread(Path(args.output).write_text, report, encoding="utf-8")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     settings = get_settings()
     configure_logging(settings.log_level, service=f"{settings.service_name}-cli")
     if args.command == "sync":
         return asyncio.run(run_sync(args, settings))
+    if args.command == "eval":
+        return asyncio.run(run_eval(args, settings))
+    if args.command == "eval-models":
+        return asyncio.run(run_eval_models(args, settings))
     if args.command == "setup-checkpointer":
         return asyncio.run(run_setup_checkpointer(settings))
     return asyncio.run(run_stats(settings))

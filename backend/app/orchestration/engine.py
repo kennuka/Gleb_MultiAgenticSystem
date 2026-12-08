@@ -458,6 +458,7 @@ class RunExecutor:
             "verdict": verdict,
             "revisions": state.get("revisions", 0),
             "facts_count": len(state.get("facts", [])),
+            "facts": state.get("facts", []),
             "memory": state.get("memory_report", {}),
             "data_freshness": state.get("freshness"),
         }

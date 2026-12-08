@@ -33,7 +33,7 @@ logger = logging.getLogger(__name__)
 tracer = trace.get_tracer("dogma.llm")
 
 T = TypeVar("T", bound=BaseModel)
-_CONTENT_LIMIT = 4000
+_CONTENT_LIMIT = 8000
 _FAMILY_RE = re.compile(r"^(?:[\w.-]+/)?([a-z]+)")
 
 
@@ -288,8 +288,18 @@ class LLMRouter:
             )
 
 
+_SYSTEM_PREVIEW = 600
+
+
 def _render(messages: list[Message]) -> str:
-    return "\n".join(f"[{m['role']}] {m['content']}" for m in messages)
+    """Span preview: the (long, static) system prompt is shortened, the rest is kept."""
+    parts = []
+    for message in messages:
+        content = message["content"]
+        if message["role"] == "system" and len(content) > _SYSTEM_PREVIEW:
+            content = content[:_SYSTEM_PREVIEW] + " …[system prompt truncated]"
+        parts.append(f"[{message['role']}] {content}")
+    return "\n".join(parts)
 
 
 def _truncate(text: str) -> str:

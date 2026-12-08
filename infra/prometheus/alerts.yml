@@ -1,0 +1,92 @@
+groups:
+  - name: agent-quality
+    rules:
+      - alert: AgentRunFailureRateHigh
+        expr: |
+          sum(rate(agent_runs_total{status="failed"}[10m]))
+            / clamp_min(sum(rate(agent_runs_total[10m])), 1e-9) > 0.2
+        for: 5m
+        labels: {severity: critical}
+        annotations:
+          summary: "Более 20% запусков агента завершаются ошибкой"
+          description: "Проверьте доступность Ollama (llm_requests_total{status=\"error\"}) и логи worker."
+      - alert: AgentRunLatencyHigh
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(agent_run_duration_seconds_bucket[10m]))) > 180
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: "p95 длительности Run больше 3 минут"
+      - alert: FallbackRateHigh
+        expr: |
+          sum(rate(agent_fallback_answers_total[30m]))
+            / clamp_min(sum(rate(agent_runs_total{status="succeeded"}[30m])), 1e-9) > 0.3
+        for: 15m
+        labels: {severity: warning}
+        annotations:
+          summary: "Более 30% ответов собрано шаблоном: writer не проходит валидацию"
+      - alert: GroundingViolationsSpike
+        expr: sum(increase(grounding_violations_total[15m])) > 10
+        labels: {severity: warning}
+        annotations:
+          summary: "Writer часто пишет числа, которых нет в фактах (галлюцинации)"
+      - alert: NegativeFeedbackSpike
+        expr: sum(increase(run_feedback_total{score="-1"}[1h])) > 5
+        labels: {severity: warning}
+        annotations:
+          summary: "Больше пяти отрицательных оценок ответов за час"
+      - alert: EvalRegression
+        expr: min(eval_score{metric="pass_rate"}) < 0.7
+        for: 1m
+        labels: {severity: warning}
+        annotations:
+          summary: "Последний офлайн-eval: pass_rate ниже 0.7"
+
+  - name: llm
+    rules:
+      - alert: LLMErrorRateHigh
+        expr: |
+          sum by (model) (rate(llm_requests_total{status="error"}[5m]))
+            / clamp_min(sum by (model) (rate(llm_requests_total[5m])), 1e-9) > 0.1
+        for: 5m
+        labels: {severity: critical}
+        annotations:
+          summary: "Модель {{ $labels.model }}: более 10% запросов с ошибкой"
+      - alert: LLMLatencyHigh
+        expr: |
+          histogram_quantile(0.95, sum by (le, model) (rate(llm_request_duration_seconds_bucket[10m]))) > 90
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: "Модель {{ $labels.model }}: p95 латентности больше 90 с"
+
+  - name: infrastructure
+    rules:
+      - alert: ServiceDown
+        expr: up{job=~"api|worker|sync"} == 0
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: "Сервис {{ $labels.job }} не отвечает на /metrics"
+      - alert: RunQueueBacklog
+        expr: max(runs_queue_depth) > 10
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "В очереди больше 10 запусков: не хватает воркеров или LLM медленная"
+      - alert: CatalogStale
+        expr: |
+          max(catalog_sync_last_success_timestamp_seconds) > 0
+            and time() - max(catalog_sync_last_success_timestamp_seconds) > 43200
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: "Каталог не обновлялся больше 12 часов"
+      - alert: ContainerMemoryHigh
+        expr: |
+          max by (name) (container_memory_working_set_bytes{name!=""}
+            / (container_spec_memory_limit_bytes{name!=""} > 0)) > 0.9
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "Контейнер {{ $labels.name }} использует больше 90% лимита памяти"

@@ -84,6 +84,7 @@ class Settings(BaseSettings):
     otel_enabled: bool = False
     otel_exporter_otlp_endpoint: str = "http://localhost:4318"
     otel_capture_content: bool = True  # prompts/answers in spans (truncated)
+    alert_webhook_token: SecretStr = SecretStr("change-me-alert-token")
 
     # Parser / catalog sync
     parser_base_url: str = "https://service.dogma.ru/api/layouts-filter/v4"
