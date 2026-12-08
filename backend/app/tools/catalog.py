@@ -23,6 +23,16 @@ from app.tools.search_args import (
     SearchToolArguments,
 )
 
+FILTER_LABELS: dict[str, tuple[str, str | None]] = {
+    "min_price": ("минимальная цена из запроса", "RUB"),
+    "max_price": ("бюджет из запроса", "RUB"),
+    "min_area": ("минимальная площадь из запроса", "m2"),
+    "max_area": ("максимальная площадь из запроса", "m2"),
+    "min_price_per_sqm": ("мин. цена м² из запроса", "RUB/m2"),
+    "max_price_per_sqm": ("макс. цена м² из запроса", "RUB/m2"),
+    "min_floor": ("минимальный этаж из запроса", None),
+    "max_floor": ("максимальный этаж из запроса", None),
+}
 ROOM_LABELS = {0: "студия", 1: "1-комн.", 2: "2-комн.", 3: "3-комн.", 4: "4-комн."}
 
 
@@ -143,8 +153,13 @@ class SearchApartmentsTool:
                 )
         payload = search_payload(result)
         facts = [
-            number_fact("search.total_found", "найдено квартир", result.total, "pcs", self.name)
+            number_fact("search.total_found", "найдено квартир", result.total, "pcs", self.name),
+            number_fact("search.shown", "показано квартир", len(result.items), "pcs", self.name),
         ]
+        applied = result.filters.model_dump(exclude_none=True)
+        for name, (label, unit) in FILTER_LABELS.items():
+            if name in applied:
+                facts.append(number_fact(f"filter.{name}", label, applied[name], unit, self.name))
         for item in result.items:
             facts.extend(apartment_facts(item, self.name))
         return ToolResult(ok=True, content=dumps(payload), data=payload, facts=facts)

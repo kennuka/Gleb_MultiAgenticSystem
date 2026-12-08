@@ -11,13 +11,17 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from prometheus_client import make_asgi_app
 from redis.asyncio import Redis
 
 from app.api.router import api_router
 from app.config import Settings, get_settings
 from app.core.logging import configure_logging
+from app.core.telemetry import setup_telemetry
 from app.db.session import create_engine, create_session_factory
 from app.exceptions import AppError
+from app.llm.router import build_router
+from app.memory.long_term import LongTermMemory
 
 logger = logging.getLogger(__name__)
 
@@ -40,17 +44,30 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         engine = create_engine(settings)
+        shutdown_telemetry = setup_telemetry(
+            settings, f"{settings.service_name}-api", engine=engine
+        )
         redis = Redis.from_url(settings.redis_url, decode_responses=True)
         app.state.settings = settings
         app.state.engine = engine
         app.state.session_factory = create_session_factory(engine)
         app.state.redis = redis
+        router, closables = build_router(settings)
+        app.state.long_term = LongTermMemory(
+            app.state.session_factory,
+            router,
+            min_confidence=settings.memory_min_confidence,
+            top_k=settings.memory_top_k,
+        )
         logger.info("application started", extra={"env": settings.app_env})
         try:
             yield
         finally:
+            for closable in closables:
+                await closable.aclose()
             await redis.aclose()
             await engine.dispose()
+            shutdown_telemetry()
             logger.info("application stopped")
 
     app = FastAPI(
@@ -66,7 +83,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_headers=["*"],
     )
     app.include_router(api_router)
+    app.mount("/metrics", make_asgi_app())
     _register_error_handlers(app)
+    if settings.otel_enabled:
+        from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
+
+        FastAPIInstrumentor.instrument_app(app, excluded_urls="health,ready,metrics")
     return app
 
 

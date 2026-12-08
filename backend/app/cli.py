@@ -44,6 +44,9 @@ def build_parser() -> argparse.ArgumentParser:
     sync.add_argument("--page-size", type=int, default=None, help="Override PARSER_PAGE_SIZE")
 
     commands.add_parser("stats", help="Print database statistics as JSON")
+    commands.add_parser(
+        "setup-checkpointer", help="Create LangGraph checkpoint tables (idempotent)"
+    )
     return parser
 
 
@@ -162,12 +165,23 @@ async def run_stats(settings: Settings) -> int:
     return 0
 
 
+async def run_setup_checkpointer(settings: Settings) -> int:
+    from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
+
+    async with AsyncPostgresSaver.from_conn_string(settings.sync_database_url) as saver:
+        await saver.setup()
+    print("LangGraph checkpointer tables are ready")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     settings = get_settings()
     configure_logging(settings.log_level, service=f"{settings.service_name}-cli")
     if args.command == "sync":
         return asyncio.run(run_sync(args, settings))
+    if args.command == "setup-checkpointer":
+        return asyncio.run(run_setup_checkpointer(settings))
     return asyncio.run(run_stats(settings))
 
 
