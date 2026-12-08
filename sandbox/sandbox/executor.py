@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import resource
 import sys
@@ -55,7 +56,9 @@ async def execute(code: str, data: Any, *, timeout_seconds: float) -> Execution:
     try:
         stdout, stderr = await asyncio.wait_for(process.communicate(payload), timeout_seconds)
     except TimeoutError:
-        process.kill()
+        # RLIMIT_CPU may have killed the child at the same moment.
+        with contextlib.suppress(ProcessLookupError):
+            process.kill()
         await process.wait()
         return Execution(False, None, "", f"превышено время выполнения {timeout_seconds:g} с", _ms(started))
     if len(stdout) > MAX_OUTPUT_BYTES:
