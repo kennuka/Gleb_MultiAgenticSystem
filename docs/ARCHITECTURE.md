@@ -48,12 +48,12 @@ backend/
 │   ├── parser/               # клиент dogma.ru, схемы источника, нормализация (из DOGMA)
 │   ├── services/             # поиск, разрешение ЖК, объяснения, синхронизация, статистика, ипотека
 │   ├── schemas/              # Pydantic-контракты API
-│   ├── llm/                  # роутер, провайдеры, эмбеддинги, цены, структурированный вывод
-│   ├── memory/               # short_term (Redis), long_term (pgvector), procedural (скиллы), workspace (.md)
+│   ├── llm/                  # роутер ролей, провайдеры Ollama и OpenAI-совместимый, учёт токенов и цены
+│   ├── memory/               # short_term (Redis), long_term (pgvector), procedural (скиллы и .md личности)
 │   ├── tools/                # реестр инструментов агентов и их реализации
-│   ├── agents/               # state.py, graph.py, grounding.py, hints.py, nodes/*.py
+│   ├── agents/               # state, graph, grounding, hints, prompts, deps, nodes/*.py
 │   ├── orchestration/        # fsm.py, engine.py, queue.py, events.py
-│   ├── evals/                # dataset.jsonl, runner.py, metrics.py, judge.py
+│   ├── evals/                # dataset.jsonl, runner.py (система, сравнение моделей, LaaJ)
 │   └── api/                  # auth, sessions, runs (+SSE), apartments, memory, alerts, health
 ├── migrations/               # Alembic
 └── tests/                    # unit / integration (реальные Postgres+Redis)

@@ -188,7 +188,7 @@ injection, этого мало. gVisor перехватывает системн
 Collector раздаёт их в Tempo (трейсы для Grafana), Phoenix (LLM-нативные траектории)
 и Loki (логи). Метрики — Prometheus (scrape `/metrics` api/worker/sync + cAdvisor),
 дашборды — Grafana (provisioning), алерты — Prometheus rules → Alertmanager → webhook
-API (журнал в UI) и Telegram (если задан токен).
+API (журнал в UI) и Telegram (включается в конфиге Alertmanager).
 **Почему.** LangSmith — SaaS, данные уходят наружу, self-hosted только в enterprise.
 Langfuse v3 self-hosted требует ClickHouse + MinIO + Redis + Postgres — тяжело для
 ноутбука. Phoenix — один контейнер, принимает OTLP, понимает семантику
